@@ -37,12 +37,21 @@ router.post('/register', async (req, res) => {
 // Login
 router.post('/login', async (req, res) => {
   try {
+    console.log("🔐 Login request received:", req.body);
     const { email, password } = req.body;
     const user = await User.findOne({ email });
-    if (!user) return res.status(400).json({ message: 'Invalid credentials' });
+    if (!user) {
+      console.log("❌ User not found");
+      return res.status(400).json({ message: 'Invalid credentials' });
+    }
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(400).json({ message: 'Invalid credentials' });
+    if (!isMatch) {
+      console.log("❌ Invalid credentials");
+      return res.status(400).json({ message: 'Invalid credentials' });
+    }
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+
+    console.log("✅ Login successful for:", user.email);
     res.json({
       token,
       user: {
@@ -56,6 +65,7 @@ router.post('/login', async (req, res) => {
       }
     });
   } catch (err) {
+    console.error("🔥 Login route error:", error.message);
     res.status(500).json({ message: 'Server error' });
   }
 });
